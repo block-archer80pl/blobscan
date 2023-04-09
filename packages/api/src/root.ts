@@ -1,7 +1,7 @@
 import { authRouter } from "./router/auth";
 import { blobRouter } from "./router/blob";
 import { blockRouter } from "./router/block";
-import { transactionRouter } from "./router/transaction";
+import { transactionRouter } from "./router/tx";
 import { createTRPCRouter, publicProcedure } from "./trpc";
 
 /**
