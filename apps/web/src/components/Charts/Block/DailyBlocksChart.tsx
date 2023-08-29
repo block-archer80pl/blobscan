@@ -2,12 +2,12 @@ import type { FC } from "react";
 import type { EChartOption } from "echarts";
 
 import { ChartCard } from "~/components/Cards/ChartCard";
-import type { TransformedDailyBlockStats } from "~/types";
+import type { SingleDailyBlockStats } from "~/types";
 import { buildTimeSeriesOptions, formatNumber } from "~/utils";
 
 export type DailyBlocksChartProps = {
-  days?: TransformedDailyBlockStats["days"];
-  blocks?: TransformedDailyBlockStats["blocks"];
+  days?: SingleDailyBlockStats["day"][];
+  blocks?: SingleDailyBlockStats["totalBlocks"][];
 };
 
 export const DailyBlocksChart: FC<DailyBlocksChartProps> = function ({
