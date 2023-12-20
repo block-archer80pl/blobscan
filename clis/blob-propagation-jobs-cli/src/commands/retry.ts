@@ -1,11 +1,15 @@
 import commandLineArgs from "command-line-args";
 import commandLineUsage from "command-line-usage";
 
-import { buildJobId, STORAGE_WORKER_NAMES } from "@blobscan/blob-propagator";
-import { $Enums } from "@blobscan/db";
-
-import { blobHashOptionDef, helpOptionDef, queueOptionDef } from "../common";
 import { queueManager } from "../queue-manager";
+import type { Command } from "../utils";
+import {
+  blobHashOptionDef,
+  getJobsByBlobHashes,
+  helpOptionDef,
+  normalizeQueueNames,
+  queueOptionDef,
+} from "../utils";
 
 const retryCommandOptDefs: commandLineArgs.OptionDefinition[] = [
   helpOptionDef,
@@ -13,7 +17,7 @@ const retryCommandOptDefs: commandLineArgs.OptionDefinition[] = [
   blobHashOptionDef,
 ];
 
-const retryCommandUsage = commandLineUsage([
+export const retryCommandUsage = commandLineUsage([
   {
     header: "Retry Command",
     content: "Retries failed jobs.",
@@ -24,26 +28,7 @@ const retryCommandUsage = commandLineUsage([
   },
 ]);
 
-function normalizeQueueName(
-  input: string
-): Parameters<typeof queueManager.getQueue>[0] {
-  const input_ = input.toUpperCase();
-
-  if (input_ === "FINALIZER") {
-    return "FINALIZER";
-  }
-  const selectedBlobStorage = Object.keys(STORAGE_WORKER_NAMES).find(
-    (blobStorageName) => blobStorageName === input_
-  );
-
-  if (!selectedBlobStorage) {
-    throw new Error(`Invalid queue name: ${input}`);
-  }
-
-  return selectedBlobStorage as $Enums.BlobStorage;
-}
-
-export async function retry(argv?: string[]) {
+export const retry: Command = async function (argv?: string[]) {
   const {
     help,
     queue: rawQueueNames,
@@ -51,7 +36,7 @@ export async function retry(argv?: string[]) {
   } = commandLineArgs(retryCommandOptDefs, {
     argv,
   }) as {
-    help: boolean;
+    help?: boolean;
     queue?: string[];
     blobHash?: string[];
   };
@@ -62,40 +47,26 @@ export async function retry(argv?: string[]) {
     return;
   }
 
-  const queueNames = rawQueueNames
-    ? rawQueueNames.map(normalizeQueueName)
-    : // If no storage names are provided, retry failed jobs from all storage queues
-      Object.values($Enums.BlobStorage);
+  const queueNames = normalizeQueueNames(rawQueueNames);
 
   // If blob hashes are provided, retry only the jobs with those hashes
   if (blobHashes?.length) {
     const selectedQueueJobs = await Promise.all(
-      queueNames.map(async (name) => {
-        const queue = queueManager.getQueue(name);
-
-        return Promise.all(
-          blobHashes.map(async (blobHash) => {
-            const jobId = buildJobId(queue, blobHash);
-            const job = await queue.getJob(jobId);
-
-            if (!job) {
-              throw new Error(`Couldn't find job with id ${jobId}`);
-            }
-
-            return job;
-          })
-        );
-      })
+      queueManager
+        .getQueues(queueNames)
+        .map((queue) => getJobsByBlobHashes(queue, blobHashes))
     );
 
-    return Promise.all(
+    await Promise.all(
       selectedQueueJobs.map((jobs) => jobs.map((j) => j.retry()))
     );
+
+    return;
   }
 
-  return Promise.all(
+  await Promise.all(
     queueNames
       .map((name) => queueManager.getQueue(name))
       .map((queue) => queue.retryJobs())
   );
-}
+};
