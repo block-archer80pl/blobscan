@@ -1,15 +1,7 @@
-import { z } from "@blobscan/zod";
-
-import {
-  paginationSchema,
-  withPagination,
-} from "../../middlewares/withPagination";
+import { withPagination } from "../../middlewares/withPagination";
 import { publicProcedure } from "../../procedures";
-import {
-  formatFullTransaction,
-  fullTransactionSelect,
-  getTransactionOutputSchema,
-} from "./common";
+import { formatFullTransactionForApi, fullTransactionSelect } from "./common";
+import { getAllInputSchema, getAllOutputSchema } from "./getAll.schema";
 
 export const getAll = publicProcedure
   .meta({
@@ -17,16 +9,11 @@ export const getAll = publicProcedure
       method: "GET",
       path: "/transactions",
       tags: ["transactions"],
-      summary: "get transactions",
+      summary: "retrieves all blob transactions.",
     },
   })
-  .input(paginationSchema.optional())
-  .output(
-    z.object({
-      transactions: getTransactionOutputSchema.array(),
-      totalTransactions: z.number(),
-    })
-  )
+  .input(getAllInputSchema)
+  .output(getAllOutputSchema)
   .use(withPagination)
   .query(async ({ ctx }) => {
     const [transactions, overallStats] = await Promise.all([
@@ -40,7 +27,7 @@ export const getAll = publicProcedure
           },
           ...ctx.pagination,
         })
-        .then((txs) => txs.map(formatFullTransaction)),
+        .then((txs) => txs.map(formatFullTransactionForApi)),
       ctx.prisma.transactionOverallStats.findFirst({
         select: {
           totalTransactions: true,

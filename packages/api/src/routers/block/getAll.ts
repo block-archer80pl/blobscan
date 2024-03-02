@@ -1,6 +1,6 @@
 import { withPagination } from "../../middlewares/withPagination";
 import { publicProcedure } from "../../procedures";
-import { fullBlockSelect } from "./common";
+import { formatFullBlockForApi, fullBlockSelect } from "./common";
 import { getAllInputSchema, getAllOutputSchema } from "./getAll.schema";
 
 export const getAll = publicProcedure
@@ -9,7 +9,7 @@ export const getAll = publicProcedure
       method: "GET",
       path: "/blocks",
       tags: ["blocks"],
-      summary: "get blocks",
+      summary: "retrieves all blocks.",
     },
   })
   .input(getAllInputSchema)
@@ -28,15 +28,7 @@ export const getAll = publicProcedure
             },
           },
         })
-        .then((blocks) =>
-          blocks.map((b) => ({
-            ...b,
-            blobAsCalldataGasUsed: b.blobAsCalldataGasUsed.toFixed(),
-            blobGasUsed: b.blobGasUsed.toFixed(),
-            excessBlobGas: b.excessBlobGas.toFixed(),
-            blobGasPrice: b.blobGasPrice.toFixed(),
-          }))
-        ),
+        .then((blocks) => blocks.map(formatFullBlockForApi)),
       ctx.prisma.blockOverallStats.findFirst({
         select: {
           totalBlocks: true,
