@@ -79,7 +79,10 @@ export const getByBlobId = publicProcedure
     }
 
     return {
-      ...blob,
+      versionedHash: blob.versionedHash,
+      commitment: blob.commitment,
+      proof: blob.proof,
+      size: blob.size,
       data: blobData.data,
     };
   });
