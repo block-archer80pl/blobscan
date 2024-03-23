@@ -1,11 +1,13 @@
 import { z } from "@blobscan/zod";
 
-import { filtersSchema } from "../../middlewares/withFilters";
+import { createExpandKeysSchema } from "../../middlewares/withExpands";
+import { allFiltersSchema } from "../../middlewares/withFilters";
 import { paginationSchema } from "../../middlewares/withPagination";
-import { serializedTransactionSchema } from "./common";
+import { serializedTransactionSchema } from "./common/serializers";
 
-export const getAllInputSchema = filtersSchema
+export const getAllInputSchema = allFiltersSchema
   .merge(paginationSchema)
+  .merge(createExpandKeysSchema(["block", "blob"]))
   .optional();
 
 export const getAllOutputSchema = z.object({
